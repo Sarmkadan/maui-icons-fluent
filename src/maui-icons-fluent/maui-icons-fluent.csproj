@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>MauiIcons.Fluent</RootNamespace>
+    <AssemblyName>MauiIcons.Fluent</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Label="NuGet">
+    <PackageId>maui-icons-fluent</PackageId>
+    <Title>Fluent UI Icons for .NET MAUI</Title>
+    <Description>Fluent UI icon pack for .NET MAUI as source-generated C# - no fonts or SVG at runtime</Description>
+    <Authors>Vladyslav Zaiets</Authors>
+    <Copyright>Copyright 2026 Vladyslav Zaiets</Copyright>
+    <PackageTags>maui;icons;fluent;source-generator;xamarin</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/Sarmkadan/maui-icons-fluent</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Sarmkadan/maui-icons-fluent</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+</Project>
