@@ -16,23 +16,26 @@ public sealed class FluentIcon
     /// <param name="pathData">Pre-compiled path commands in the internal compact format.</param>
     public FluentIcon(string name, FluentIconStyle style, int size, ReadOnlyMemory<byte> pathData)
     {
-        throw new NotImplementedException();
+        Name = name;
+        Style = style;
+        Size = size;
+        PathData = pathData;
     }
 
     /// <summary>Canonical icon name as in the Fluent UI System Icons catalogue.</summary>
-    public string Name => throw new NotImplementedException();
+    public string Name { get; }
 
     /// <summary>Regular or Filled.</summary>
-    public FluentIconStyle Style => throw new NotImplementedException();
+    public FluentIconStyle Style { get; }
 
     /// <summary>Native design size of the icon in device-independent units.</summary>
-    public int Size => throw new NotImplementedException();
+    public int Size { get; }
 
     /// <summary>
     /// Pre-compiled path data. The format is an implementation detail of this package
     /// and is consumed by <see cref="IFluentIconRenderer"/>.
     /// </summary>
-    public ReadOnlyMemory<byte> PathData => throw new NotImplementedException();
+    public ReadOnlyMemory<byte> PathData { get; }
 
     /// <summary>
     /// Returns the icon geometry as an SVG path <c>d</c> attribute string.
