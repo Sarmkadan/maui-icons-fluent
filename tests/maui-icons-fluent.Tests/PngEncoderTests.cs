@@ -1,19 +1,15 @@
 using System.Buffers.Binary;
-using System.IO.Compression;
 using System.Text;
 using MauiIcons.Fluent.Rendering;
+using static MauiIcons.Fluent.Tests.PngTestHelper;
 
 namespace MauiIcons.Fluent.Tests;
 
 public class PngEncoderTests
 {
-    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] IendChunk = [0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82];
 
     private const int IhdrOffset = 8;
-    private const int ChunkOverhead = 12;
-
-    private sealed record Chunk(string Type, byte[] Data, uint StoredCrc);
 
     // 3x2 image with six distinct pixels, so any reordering or channel mix-up shows up in the decode check.
     private static readonly byte[] ThreeByTwo =
@@ -31,34 +27,6 @@ public class PngEncoderTests
         }
 
         return pixels;
-    }
-
-    /// <summary>Walks the chunk list that follows the 8-byte signature.</summary>
-    private static List<Chunk> ReadChunks(byte[] png)
-    {
-        var chunks = new List<Chunk>();
-        int offset = PngSignature.Length;
-        while (offset < png.Length)
-        {
-            int length = (int)BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(offset));
-            string type = Encoding.ASCII.GetString(png, offset + 4, 4);
-            byte[] data = png.AsSpan(offset + 8, length).ToArray();
-            uint crc = BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(offset + 8 + length));
-            chunks.Add(new Chunk(type, data, crc));
-            offset += ChunkOverhead + length;
-        }
-
-        Assert.Equal(png.Length, offset);
-        return chunks;
-    }
-
-    private static byte[] Inflate(byte[] zlibData)
-    {
-        using var input = new MemoryStream(zlibData);
-        using var zlib = new ZLibStream(input, CompressionMode.Decompress);
-        using var output = new MemoryStream();
-        zlib.CopyTo(output);
-        return output.ToArray();
     }
 
     [Fact]
