@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Text;
+using MauiIcons.Fluent.Internal;
+
 namespace MauiIcons.Fluent;
 
 /// <summary>
@@ -7,10 +11,22 @@ namespace MauiIcons.Fluent;
 /// </summary>
 public sealed class FluentIcon : IEquatable<FluentIcon>
 {
+    /// <summary>Number format for SVG coordinates: at most three decimals, no trailing zeros.</summary>
+    private const string CoordinateFormat = "0.###";
+
+    /// <summary>Initial capacity of the SVG builder, large enough for a typical icon.</summary>
+    private const int SvgCapacity = 256;
+
     private readonly string _name;
     private readonly FluentIconStyle _style;
     private readonly int _size;
     private readonly ReadOnlyMemory<byte> _pathData;
+
+    /// <summary>Lazily built SVG <c>d</c> string. Safe to cache because the icon is immutable.</summary>
+    private string? _svgPath;
+
+    /// <summary>Lazily decoded path commands. Safe to cache because the icon is immutable.</summary>
+    private IReadOnlyList<PathCommand>? _commands;
 
     /// <summary>
     /// Initializes a new icon. Intended for generated code only.
@@ -46,7 +62,15 @@ public sealed class FluentIcon : IEquatable<FluentIcon>
     /// Returns the icon geometry as an SVG path <c>d</c> attribute string.
     /// Useful for interop; not used on the hot rendering path.
     /// </summary>
-    public string ToSvgPath() => throw new NotImplementedException();
+    /// <exception cref="InvalidDataException"><see cref="PathData"/> is not a valid compact path.</exception>
+    public string ToSvgPath() => _svgPath ??= BuildSvgPath(GetCommands());
+
+    /// <summary>
+    /// Returns the decoded path commands in stream order. The result is decoded once and cached.
+    /// </summary>
+    /// <returns>The commands, without the terminating <c>End</c> record.</returns>
+    /// <exception cref="InvalidDataException"><see cref="PathData"/> is not a valid compact path.</exception>
+    public IReadOnlyList<PathCommand> GetCommands() => _commands ??= FluentIconPathReader.Read(_pathData);
 
     /// <summary>
     /// Returns a readable description of the icon, e.g. <c>Home (Filled, 24)</c>.
@@ -71,4 +95,68 @@ public sealed class FluentIcon : IEquatable<FluentIcon>
     /// <inheritdoc />
     public override int GetHashCode() =>
         HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(Name), Style, Size);
+
+    private static string BuildSvgPath(IReadOnlyList<PathCommand> commands)
+    {
+        var builder = new StringBuilder(SvgCapacity);
+
+        foreach (var command in commands)
+        {
+            if (builder.Length > 0)
+            {
+                builder.Append(' ');
+            }
+
+            AppendCommand(builder, command);
+        }
+
+        return builder.ToString();
+    }
+
+    private static void AppendCommand(StringBuilder builder, PathCommand command)
+    {
+        switch (command.Op)
+        {
+            case FluentIconPathOpCode.MoveTo:
+                builder.Append("M ");
+                AppendPoint(builder, command.X0, command.Y0);
+                break;
+
+            case FluentIconPathOpCode.LineTo:
+                builder.Append("L ");
+                AppendPoint(builder, command.X0, command.Y0);
+                break;
+
+            case FluentIconPathOpCode.QuadTo:
+                builder.Append("Q ");
+                AppendPoint(builder, command.X0, command.Y0);
+                builder.Append(' ');
+                AppendPoint(builder, command.X1, command.Y1);
+                break;
+
+            case FluentIconPathOpCode.CubicTo:
+                builder.Append("C ");
+                AppendPoint(builder, command.X0, command.Y0);
+                builder.Append(' ');
+                AppendPoint(builder, command.X1, command.Y1);
+                builder.Append(' ');
+                AppendPoint(builder, command.X2, command.Y2);
+                break;
+
+            case FluentIconPathOpCode.Close:
+                builder.Append('Z');
+                break;
+
+            default:
+                throw new InvalidDataException(
+                    $"Unknown path opcode 0x{(byte)command.Op:X2} in decoded commands.");
+        }
+    }
+
+    private static void AppendPoint(StringBuilder builder, float x, float y)
+    {
+        builder.Append(x.ToString(CoordinateFormat, CultureInfo.InvariantCulture));
+        builder.Append(' ');
+        builder.Append(y.ToString(CoordinateFormat, CultureInfo.InvariantCulture));
+    }
 }
