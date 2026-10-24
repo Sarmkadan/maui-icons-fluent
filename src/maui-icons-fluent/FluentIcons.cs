@@ -1,3 +1,5 @@
+using MauiIcons.Fluent.Internal;
+
 namespace MauiIcons.Fluent;
 
 /// <summary>
@@ -6,6 +8,9 @@ namespace MauiIcons.Fluent;
 /// </summary>
 public static partial class FluentIcons
 {
+    /// <summary>Design size that <c>size: 0</c> resolves to. Fluent icons are drawn on a 24-unit grid.</summary>
+    private const int DefaultSize = 24;
+
     /// <summary>Total number of icons available in this build of the package.</summary>
     public static int Count => throw new NotImplementedException();
 
@@ -23,7 +28,20 @@ public static partial class FluentIcons
         ValidateStyle(style, nameof(style));
         ArgumentOutOfRangeException.ThrowIfNegative(size, nameof(size));
 
-        throw new NotImplementedException();
+        var icon = Resolve(name, style, size);
+        if (icon is not null)
+        {
+            return icon;
+        }
+
+        var sizes = FluentIconRegistry.SizesFor(name, style).ToArray();
+        var message = $"Icon '{name}' ({style}, {size}) not found.";
+        if (sizes.Length > 0)
+        {
+            message += $" Available sizes: {string.Join(", ", sizes)}";
+        }
+
+        throw new KeyNotFoundException(message);
     }
 
     /// <summary>
@@ -36,7 +54,8 @@ public static partial class FluentIcons
         ValidateStyle(style, nameof(style));
         ArgumentOutOfRangeException.ThrowIfNegative(size, nameof(size));
 
-        throw new NotImplementedException();
+        icon = Resolve(name, style, size);
+        return icon is not null;
     }
 
     /// <summary>Enumerates every icon in the catalogue.</summary>
@@ -85,6 +104,53 @@ public static partial class FluentIcons
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size, nameof(size));
 
         throw new NotImplementedException();
+    }
+
+    /// <summary>
+    /// Resolves an icon by name, style and size. A size of 0 means 24. When the exact size is not registered,
+    /// the closest registered size for the name and style is used.
+    /// </summary>
+    private static FluentIcon? Resolve(string name, FluentIconStyle style, int size)
+    {
+        var target = size == 0 ? DefaultSize : size;
+        if (FluentIconRegistry.TryGet(name, style, target, out var exact))
+        {
+            return exact;
+        }
+
+        var closest = ClosestSize(FluentIconRegistry.SizesFor(name, style), target);
+        if (closest is null)
+        {
+            return null;
+        }
+
+        return FluentIconRegistry.TryGet(name, style, closest.Value, out var fallback) ? fallback : null;
+    }
+
+    /// <summary>
+    /// Picks the size nearest to <paramref name="target"/>. On a tie the larger size wins.
+    /// </summary>
+    /// <returns>The chosen size, or <see langword="null"/> when <paramref name="sizes"/> is empty.</returns>
+    private static int? ClosestSize(IEnumerable<int> sizes, int target)
+    {
+        int? best = null;
+        foreach (var size in sizes)
+        {
+            if (best is null)
+            {
+                best = size;
+                continue;
+            }
+
+            var distance = Math.Abs(size - target);
+            var bestDistance = Math.Abs(best.Value - target);
+            if (distance < bestDistance || (distance == bestDistance && size > best.Value))
+            {
+                best = size;
+            }
+        }
+
+        return best;
     }
 
     /// <summary>
