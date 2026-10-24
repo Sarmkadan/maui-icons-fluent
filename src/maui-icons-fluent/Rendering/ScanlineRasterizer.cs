@@ -6,6 +6,9 @@ namespace MauiIcons.Fluent.Rendering;
 /// </summary>
 public static class ScanlineRasterizer
 {
+    /// <summary>The largest accepted <c>subSamples</c> value.</summary>
+    public const int MaxSubSamples = 16;
+
     /// <summary>
     /// Rasterizes polygons into a coverage mask with the non-zero winding rule.
     /// </summary>
@@ -15,23 +18,23 @@ public static class ScanlineRasterizer
     /// <param name="subSamples">The number of sub-scanlines sampled per pixel row.</param>
     /// <returns>A row-major mask of <paramref name="width"/> * <paramref name="height"/> bytes, where 0 is empty and 255 is fully covered.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="polygons"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="width"/>, <paramref name="height"/>, or <paramref name="subSamples"/> is not positive.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="width"/> or <paramref name="height"/> is less than 1, or <paramref name="subSamples"/> is outside 1 to <see cref="MaxSubSamples"/>.</exception>
     public static byte[] FillNonZero(IReadOnlyList<List<(float X, float Y)>> polygons, int width, int height, int subSamples = 4)
     {
         ArgumentNullException.ThrowIfNull(polygons);
-        if (width <= 0)
+        if (width < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(width), width, "Width must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(width), width, "Width must be at least 1.");
         }
 
-        if (height <= 0)
+        if (height < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(height), height, "Height must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(height), height, "Height must be at least 1.");
         }
 
-        if (subSamples <= 0)
+        if (subSamples < 1 || subSamples > MaxSubSamples)
         {
-            throw new ArgumentOutOfRangeException(nameof(subSamples), subSamples, "Sub-sample count must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(subSamples), subSamples, $"Sub-sample count must be between 1 and {MaxSubSamples}.");
         }
 
         var mask = new byte[width * height];

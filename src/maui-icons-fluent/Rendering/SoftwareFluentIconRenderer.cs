@@ -14,11 +14,12 @@ public sealed class SoftwareFluentIconRenderer : IFluentIconRenderer
     /// The work is synchronous; the returned task is already completed. Invalid arguments and malformed path data
     /// throw synchronously.
     /// </remarks>
-    /// <exception cref="ArgumentOutOfRangeException"><c>request.Size</c> or <c>request.Scale</c> is not a positive finite number.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="icon"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The request fails <see cref="FluentIconRenderRequest.Validate"/>.</exception>
     public Task<Stream> RenderAsync(FluentIcon icon, FluentIconRenderRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(icon);
-        ValidateRequest(request);
+        request.Validate();
 
         int pixelSize = (int)Math.Ceiling(request.Size * request.Scale);
         float geometryScale = (float)pixelSize / icon.Size;
@@ -51,17 +52,4 @@ public sealed class SoftwareFluentIconRenderer : IFluentIconRenderer
 
     internal static (byte A, byte R, byte G, byte B) UnpackArgb(uint color) =>
         ((byte)(color >> 24), (byte)(color >> 16), (byte)(color >> 8), (byte)color);
-
-    private static void ValidateRequest(FluentIconRenderRequest request)
-    {
-        if (!double.IsFinite(request.Size) || request.Size <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(request), request.Size, "Size must be a positive finite number.");
-        }
-
-        if (!double.IsFinite(request.Scale) || request.Scale <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(request), request.Scale, "Scale must be a positive finite number.");
-        }
-    }
 }

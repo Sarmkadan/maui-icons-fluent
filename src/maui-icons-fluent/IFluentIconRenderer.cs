@@ -23,4 +23,43 @@ public interface IFluentIconRenderer
 /// <param name="Size">Target size in device-independent units.</param>
 /// <param name="Color">ARGB color packed as 0xAARRGGBB.</param>
 /// <param name="Scale">Device pixel density multiplier (1.0, 2.0, 3.0 ...).</param>
-public readonly record struct FluentIconRenderRequest(double Size, uint Color, double Scale = 1.0);
+public readonly record struct FluentIconRenderRequest(double Size, uint Color, double Scale = 1.0)
+{
+    /// <summary>
+    /// Largest allowed width or height of a rendered image, in pixels.
+    /// </summary>
+    public const double MaxPixelSize = 4096;
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="Validate"/> would accept this request.
+    /// </summary>
+    public bool IsValid =>
+        Size > 0 && double.IsFinite(Size) &&
+        Scale > 0 && double.IsFinite(Scale) &&
+        Size * Scale <= MaxPixelSize;
+
+    /// <summary>
+    /// Checks that the request can be rendered.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <see cref="Size"/> or <see cref="Scale"/> is not a positive finite number, or <c>Size * Scale</c>
+    /// exceeds <see cref="MaxPixelSize"/>. The parameter name is <c>Size</c> for the last case.
+    /// </exception>
+    public void Validate()
+    {
+        if (!double.IsFinite(Size) || Size <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(Size), Size, "Size must be a positive finite number.");
+        }
+
+        if (!double.IsFinite(Scale) || Scale <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(Scale), Scale, "Scale must be a positive finite number.");
+        }
+
+        if (Size * Scale > MaxPixelSize)
+        {
+            throw new ArgumentOutOfRangeException(nameof(Size), Size, $"Size * Scale must not exceed {MaxPixelSize} pixels.");
+        }
+    }
+}
