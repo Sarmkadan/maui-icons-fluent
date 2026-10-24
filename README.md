@@ -25,7 +25,7 @@ natively on each platform. No icon font to register, no SVG parser in the binary
 using MauiIcons.Fluent;
 
 // MauiProgram.cs
-builder.UseFluentIcons(options =>
+builder.Services.AddFluentIcons(options =>
 {
     options.DefaultSize = 24;
     options.DefaultColor = 0xFF1F1F1F;
