@@ -81,7 +81,7 @@ public class FluentIconTests
     public void Equals_IgnoresNameCaseAndSharesHashCode()
     {
         var a = new FluentIcon("Home", FluentIconStyle.Filled, 24, SamplePath());
-        var b = new FluentIcon("HOME", FluentIconStyle.Filled, 24, ReadOnlyMemory<byte>.Empty);
+        var b = new FluentIcon("HOME", FluentIconStyle.Filled, 24, new FluentIconPathWriter().ToArray());
 
         Assert.True(a.Equals(b));
         Assert.True(a.Equals((object)b));

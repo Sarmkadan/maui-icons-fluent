@@ -1,4 +1,5 @@
 using MauiIcons.Fluent;
+using MauiIcons.Fluent.Internal;
 using Registry = MauiIcons.Fluent.Internal.FluentIconRegistry;
 
 namespace MauiIcons.Fluent.Tests;
@@ -17,7 +18,7 @@ public class FluentIconsCatalogueTests : IDisposable
     }
 
     private static FluentIcon Icon(string name, FluentIconStyle style, int size) =>
-        new(name, style, size, ReadOnlyMemory<byte>.Empty);
+        new(name, style, size, new FluentIconPathWriter().ToArray());
 
     private static void Seed()
     {

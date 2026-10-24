@@ -1,4 +1,5 @@
 using MauiIcons.Fluent;
+using MauiIcons.Fluent.Internal;
 
 namespace MauiIcons.Fluent.Tests;
 
@@ -107,7 +108,7 @@ public class FluentIconsGuardTests
     [Fact]
     public void WithStyle_ThrowsOnUndefinedStyle()
     {
-        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, ReadOnlyMemory<byte>.Empty);
+        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, new FluentIconPathWriter().ToArray());
         var ex = Assert.Throws<ArgumentOutOfRangeException>(() =>
             FluentIcons.WithStyle(icon, (FluentIconStyle)99));
         Assert.Equal("style", ex.ParamName);
@@ -128,7 +129,7 @@ public class FluentIconsGuardTests
     [InlineData(-1)]
     public void WithSize_ThrowsOnZeroOrNegativeSize(int size)
     {
-        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, ReadOnlyMemory<byte>.Empty);
+        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, new FluentIconPathWriter().ToArray());
         var ex = Assert.Throws<ArgumentOutOfRangeException>(() =>
             FluentIcons.WithSize(icon, size));
         Assert.Equal("size", ex.ParamName);
@@ -196,7 +197,7 @@ public class FluentIconsGuardTests
     [Fact]
     public void WithStyle_ValidArgs_PassesGuards()
     {
-        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, ReadOnlyMemory<byte>.Empty);
+        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, new FluentIconPathWriter().ToArray());
         Assert.Throws<NotImplementedException>(() =>
             FluentIcons.WithStyle(icon, FluentIconStyle.Filled));
     }
@@ -204,7 +205,7 @@ public class FluentIconsGuardTests
     [Fact]
     public void WithSize_ValidArgs_PassesGuards()
     {
-        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, ReadOnlyMemory<byte>.Empty);
+        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, new FluentIconPathWriter().ToArray());
         Assert.Throws<NotImplementedException>(() =>
             FluentIcons.WithSize(icon, 16));
     }
@@ -212,7 +213,7 @@ public class FluentIconsGuardTests
     [Fact]
     public void Registry_Register_ValidArgs_PassesGuards()
     {
-        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, ReadOnlyMemory<byte>.Empty);
+        var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, new FluentIconPathWriter().ToArray());
         Assert.Throws<NotImplementedException>(() =>
             FluentIconRegistry.Register(icon));
     }

@@ -35,8 +35,34 @@ public sealed class FluentIcon : IEquatable<FluentIcon>
     /// <param name="style">Regular or Filled.</param>
     /// <param name="size">Design size in device-independent units (16, 20, 24, 28, 32, 48).</param>
     /// <param name="pathData">Pre-compiled path commands in the internal compact format.</param>
+    /// <exception cref="ArgumentException"><paramref name="name"/> is null, empty or white space.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="style"/> is not a defined value, or
+    /// <paramref name="size"/> is not one of <see cref="FluentIconSizes.All"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="pathData"/> is empty or does not start with
+    /// the format version byte <see cref="FluentIconPathWriter.Version"/>.</exception>
     public FluentIcon(string name, FluentIconStyle style, int size, ReadOnlyMemory<byte> pathData)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        if (!Enum.IsDefined(style))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(style), style, $"Undefined {nameof(FluentIconStyle)} value: {style}.");
+        }
+
+        if (!FluentIconSizes.IsValid(size))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(size), size, $"Size must be one of: {string.Join(", ", FluentIconSizes.All)}.");
+        }
+
+        if (pathData.IsEmpty || pathData.Span[0] != FluentIconPathWriter.Version)
+        {
+            throw new ArgumentException(
+                $"Path data must start with format version 0x{FluentIconPathWriter.Version:X2}.",
+                nameof(pathData));
+        }
+
         _name = name;
         _style = style;
         _size = size;

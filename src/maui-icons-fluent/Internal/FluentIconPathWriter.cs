@@ -25,7 +25,7 @@ namespace MauiIcons.Fluent.Internal;
 public sealed class FluentIconPathWriter
 {
     /// <summary>Format version written as the first byte of every path.</summary>
-    internal const byte Version = 0x01;
+    public const byte Version = 0x01;
 
     /// <summary>Coordinate scale: values are stored in 1/64 units.</summary>
     private const float Scale = 64f;
