@@ -26,4 +26,18 @@ public sealed class FluentIconOptions
     /// platform is used.
     /// </summary>
     public IFluentIconRenderer? Renderer { get; set; }
+
+    /// <summary>
+    /// Creates a shallow copy of these options. The <see cref="Renderer"/> instance is shared,
+    /// not cloned.
+    /// </summary>
+    /// <returns>A new <see cref="FluentIconOptions"/> with the same property values.</returns>
+    public FluentIconOptions Clone() => new()
+    {
+        DefaultStyle = DefaultStyle,
+        DefaultSize = DefaultSize,
+        DefaultColor = DefaultColor,
+        CacheCapacity = CacheCapacity,
+        Renderer = Renderer,
+    };
 }
