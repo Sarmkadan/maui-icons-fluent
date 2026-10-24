@@ -1,4 +1,5 @@
 using MauiIcons.Fluent.Internal;
+using Registry = MauiIcons.Fluent.Internal.FluentIconRegistry;
 
 namespace MauiIcons.Fluent;
 
@@ -12,7 +13,7 @@ public static partial class FluentIcons
     private const int DefaultSize = 24;
 
     /// <summary>Total number of icons available in this build of the package.</summary>
-    public static int Count => throw new NotImplementedException();
+    public static int Count => Registry.Count;
 
     /// <summary>
     /// Looks up an icon by its canonical name, style and size.
@@ -34,7 +35,7 @@ public static partial class FluentIcons
             return icon;
         }
 
-        var sizes = FluentIconRegistry.SizesFor(name, style).ToArray();
+        var sizes = Registry.SizesFor(name, style).ToArray();
         var message = $"Icon '{name}' ({style}, {size}) not found.";
         if (sizes.Length > 0)
         {
@@ -58,11 +59,52 @@ public static partial class FluentIcons
         return icon is not null;
     }
 
-    /// <summary>Enumerates every icon in the catalogue.</summary>
-    public static IEnumerable<FluentIcon> All() => throw new NotImplementedException();
+    /// <summary>
+    /// Returns a snapshot of every icon in the catalogue, ordered by name (case-insensitive), then style, then size.
+    /// </summary>
+    public static IEnumerable<FluentIcon> All() => Snapshot();
 
-    /// <summary>Enumerates the distinct canonical icon names in the catalogue.</summary>
-    public static IEnumerable<string> Names() => throw new NotImplementedException();
+    /// <summary>
+    /// Returns the distinct canonical icon names in the catalogue, ordered ascending (case-insensitive).
+    /// Each name keeps the casing of the first icon registered under it.
+    /// </summary>
+    public static IEnumerable<string> Names()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new List<string>();
+        foreach (var icon in Registry.Icons)
+        {
+            if (seen.Add(icon.Name))
+            {
+                names.Add(icon.Name);
+            }
+        }
+
+        names.Sort(StringComparer.OrdinalIgnoreCase);
+        return names;
+    }
+
+    /// <summary>
+    /// Returns a snapshot of the icons in the given style, in the same order as <see cref="All"/>.
+    /// </summary>
+    /// <param name="style">Regular or Filled.</param>
+    public static IEnumerable<FluentIcon> WithStyle(FluentIconStyle style)
+    {
+        ValidateStyle(style, nameof(style));
+
+        return Snapshot().Where(i => i.Style == style).ToArray();
+    }
+
+    /// <summary>
+    /// Returns a snapshot of the icons at the given design size, in the same order as <see cref="All"/>.
+    /// </summary>
+    /// <param name="size">Design size. Must be greater than 0.</param>
+    public static IEnumerable<FluentIcon> WithSize(int size)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size, nameof(size));
+
+        return Snapshot().Where(i => i.Size == size).ToArray();
+    }
 
     /// <summary>
     /// Returns the available design sizes for a given icon name and style.
@@ -75,7 +117,7 @@ public static partial class FluentIcons
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ValidateStyle(style, nameof(style));
 
-        throw new NotImplementedException();
+        return Registry.SizesFor(name, style).ToArray();
     }
 
     /// <summary>
@@ -113,18 +155,18 @@ public static partial class FluentIcons
     private static FluentIcon? Resolve(string name, FluentIconStyle style, int size)
     {
         var target = size == 0 ? DefaultSize : size;
-        if (FluentIconRegistry.TryGet(name, style, target, out var exact))
+        if (Registry.TryGet(name, style, target, out var exact))
         {
             return exact;
         }
 
-        var closest = ClosestSize(FluentIconRegistry.SizesFor(name, style), target);
+        var closest = ClosestSize(Registry.SizesFor(name, style), target);
         if (closest is null)
         {
             return null;
         }
 
-        return FluentIconRegistry.TryGet(name, style, closest.Value, out var fallback) ? fallback : null;
+        return Registry.TryGet(name, style, closest.Value, out var fallback) ? fallback : null;
     }
 
     /// <summary>
@@ -152,6 +194,16 @@ public static partial class FluentIcons
 
         return best;
     }
+
+    /// <summary>
+    /// Materialises the registry into an array ordered by name (case-insensitive), style, then size.
+    /// </summary>
+    private static FluentIcon[] Snapshot() =>
+        Registry.Icons
+            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(i => i.Style)
+            .ThenBy(i => i.Size)
+            .ToArray();
 
     /// <summary>
     /// Validates that <paramref name="style"/> is a defined <see cref="FluentIconStyle"/> value.

@@ -170,27 +170,27 @@ public class FluentIconsGuardTests
         Assert.Equal("name", ex.ParamName);
     }
 
-    // --- Positive: valid arguments pass the guards (hit NotImplementedException, not argument exceptions) ---
+    // --- Positive: valid arguments pass the guards (any failure is a lookup miss, not an argument exception) ---
 
     [Fact]
     public void Get_ValidArgs_PassesGuards()
     {
-        Assert.Throws<NotImplementedException>(() =>
-            FluentIcons.Get("Home", FluentIconStyle.Regular, 24));
+        var ex = Record.Exception(() => FluentIcons.Get("Home", FluentIconStyle.Regular, 24));
+        Assert.False(ex is ArgumentException, $"Valid arguments were rejected: {ex}");
     }
 
     [Fact]
     public void TryGet_ValidArgs_PassesGuards()
     {
-        Assert.Throws<NotImplementedException>(() =>
-            FluentIcons.TryGet("Home", FluentIconStyle.Filled, 0, out _));
+        var ex = Record.Exception(() => FluentIcons.TryGet("Home", FluentIconStyle.Filled, 0, out _));
+        Assert.False(ex is ArgumentException, $"Valid arguments were rejected: {ex}");
     }
 
     [Fact]
     public void SizesOf_ValidArgs_PassesGuards()
     {
-        Assert.Throws<NotImplementedException>(() =>
-            FluentIcons.SizesOf("Home", FluentIconStyle.Regular));
+        var ex = Record.Exception(() => FluentIcons.SizesOf("Home", FluentIconStyle.Regular));
+        Assert.False(ex is ArgumentException, $"Valid arguments were rejected: {ex}");
     }
 
     [Fact]
