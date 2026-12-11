@@ -1,5 +1,6 @@
 using MauiIcons.Fluent;
 using MauiIcons.Fluent.Internal;
+using Registry = MauiIcons.Fluent.Internal.FluentIconRegistry;
 
 namespace MauiIcons.Fluent.Tests;
 
@@ -214,21 +215,43 @@ public class FluentIconsGuardTests
     public void Registry_Register_ValidArgs_PassesGuards()
     {
         var icon = new FluentIcon("Test", FluentIconStyle.Regular, 24, new FluentIconPathWriter().ToArray());
-        Assert.Throws<NotImplementedException>(() =>
-            FluentIconRegistry.Register(icon));
+        try
+        {
+            var ex = Record.Exception(() => FluentIconRegistry.Register(icon));
+            Assert.Null(ex);
+            Assert.True(Registry.TryGet("Test", FluentIconStyle.Regular, 24, out var found));
+            Assert.Same(icon, found);
+        }
+        finally
+        {
+            Registry.Clear();
+        }
     }
 
     [Fact]
     public void Registry_TryGet_ValidArgs_PassesGuards()
     {
-        Assert.Throws<NotImplementedException>(() =>
-            FluentIconRegistry.TryGet("Home", FluentIconStyle.Regular, 24, out _));
+        try
+        {
+            Assert.False(FluentIconRegistry.TryGet("Home", FluentIconStyle.Regular, 24, out _));
+        }
+        finally
+        {
+            Registry.Clear();
+        }
     }
 
     [Fact]
     public void Registry_SizesFor_ValidArgs_PassesGuards()
     {
-        Assert.Throws<NotImplementedException>(() =>
-            FluentIconRegistry.SizesFor("Home"));
+        try
+        {
+            var sizes = FluentIconRegistry.SizesFor("Home");
+            Assert.Empty(sizes);
+        }
+        finally
+        {
+            Registry.Clear();
+        }
     }
 }
