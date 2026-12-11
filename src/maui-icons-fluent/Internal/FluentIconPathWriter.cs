@@ -38,8 +38,12 @@ public sealed class FluentIconPathWriter
     /// <param name="x">X coordinate of the target point.</param>
     /// <param name="y">Y coordinate of the target point.</param>
     /// <returns>This writer, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A coordinate is not finite or is out of range; the writer is left unchanged.</exception>
     public FluentIconPathWriter MoveTo(float x, float y)
     {
+        EnsureEncodable(x, nameof(x));
+        EnsureEncodable(y, nameof(y));
+
         _buffer.Add((byte)FluentIconPathOpCode.MoveTo);
         WriteCoordinate(x);
         WriteCoordinate(y);
@@ -52,8 +56,12 @@ public sealed class FluentIconPathWriter
     /// <param name="x">X coordinate of the target point.</param>
     /// <param name="y">Y coordinate of the target point.</param>
     /// <returns>This writer, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A coordinate is not finite or is out of range; the writer is left unchanged.</exception>
     public FluentIconPathWriter LineTo(float x, float y)
     {
+        EnsureEncodable(x, nameof(x));
+        EnsureEncodable(y, nameof(y));
+
         _buffer.Add((byte)FluentIconPathOpCode.LineTo);
         WriteCoordinate(x);
         WriteCoordinate(y);
@@ -68,8 +76,14 @@ public sealed class FluentIconPathWriter
     /// <param name="x">X coordinate of the end point.</param>
     /// <param name="y">Y coordinate of the end point.</param>
     /// <returns>This writer, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A coordinate is not finite or is out of range; the writer is left unchanged.</exception>
     public FluentIconPathWriter QuadTo(float cx, float cy, float x, float y)
     {
+        EnsureEncodable(cx, nameof(cx));
+        EnsureEncodable(cy, nameof(cy));
+        EnsureEncodable(x, nameof(x));
+        EnsureEncodable(y, nameof(y));
+
         _buffer.Add((byte)FluentIconPathOpCode.QuadTo);
         WriteCoordinate(cx);
         WriteCoordinate(cy);
@@ -88,8 +102,16 @@ public sealed class FluentIconPathWriter
     /// <param name="x">X coordinate of the end point.</param>
     /// <param name="y">Y coordinate of the end point.</param>
     /// <returns>This writer, for chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A coordinate is not finite or is out of range; the writer is left unchanged.</exception>
     public FluentIconPathWriter CubicTo(float c1x, float c1y, float c2x, float c2y, float x, float y)
     {
+        EnsureEncodable(c1x, nameof(c1x));
+        EnsureEncodable(c1y, nameof(c1y));
+        EnsureEncodable(c2x, nameof(c2x));
+        EnsureEncodable(c2y, nameof(c2y));
+        EnsureEncodable(x, nameof(x));
+        EnsureEncodable(y, nameof(y));
+
         _buffer.Add((byte)FluentIconPathOpCode.CubicTo);
         WriteCoordinate(c1x);
         WriteCoordinate(c1y);
@@ -129,6 +151,23 @@ public sealed class FluentIconPathWriter
     /// </summary>
     private void WriteCoordinate(float value) =>
         WriteZigZagVarint(_buffer, (int)MathF.Round(value * Scale));
+
+    /// <summary>
+    /// Throws if <paramref name="value"/> is not finite or would not fit in an <c>int</c> after scaling.
+    /// </summary>
+    private static void EnsureEncodable(float value, string paramName)
+    {
+        var scaled = MathF.Round(value * Scale);
+
+        // 2^31 is the first float outside the int range, so the bounds are exclusive on that side.
+        if (!float.IsFinite(value) || scaled >= 2147483648f || scaled < -2147483648f)
+        {
+            throw new ArgumentOutOfRangeException(
+                paramName,
+                value,
+                "Coordinate must be finite and within +/-33554431 design units.");
+        }
+    }
 
     /// <summary>
     /// Zigzag-encodes <paramref name="value"/> (so small magnitudes of either sign stay short)

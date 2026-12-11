@@ -128,6 +128,49 @@ public class FluentIconPathFormatTests
         Assert.Equal(buffer.Count, position);
     }
 
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
+    public void MoveTo_NonFinite_Throws(float value)
+    {
+        var writer = new FluentIconPathWriter();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => writer.MoveTo(value, 0));
+    }
+
+    [Fact]
+    public void LineTo_HugeCoordinate_Throws()
+    {
+        var writer = new FluentIconPathWriter();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => writer.LineTo(1e9f, 0));
+    }
+
+    [Fact]
+    public void CubicTo_InvalidLastArgument_LeavesBufferUnchanged()
+    {
+        var writer = new FluentIconPathWriter().MoveTo(0, 0);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => writer.CubicTo(1, 1, 2, 2, 3, float.NaN));
+
+        Assert.Equal(new FluentIconPathWriter().MoveTo(0, 0).ToArray(), writer.ToArray());
+    }
+
+    [Fact]
+    public void LargestEncodableCoordinate_RoundTrips()
+    {
+        var data = new FluentIconPathWriter()
+            .MoveTo(1_000_000f, -1_000_000f)
+            .ToArray();
+
+        var commands = ReadPath(data);
+
+        AssertCommandsWithinTolerance(
+            [PathCommand.MoveTo(1_000_000f, -1_000_000f)],
+            commands);
+    }
+
     private static IReadOnlyList<PathCommand> ReadPath(byte[] data) =>
         FluentIconPathReader.Read(data.AsSpan());
 
