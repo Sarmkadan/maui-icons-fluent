@@ -41,6 +41,11 @@ public static class FluentIconsServiceCollectionExtensions
             FluentIconOptions options = serviceProvider.GetRequiredService<IOptions<FluentIconOptions>>().Value;
             FluentIconOptionsValidator.ThrowIfInvalid(options);
 
+            if (options.Renderer is CachingFluentIconRenderer customCaching)
+            {
+                return customCaching;
+            }
+
             IFluentIconRenderer inner = options.Renderer ?? new SoftwareFluentIconRenderer();
             return options.CacheCapacity > 0
                 ? new CachingFluentIconRenderer(inner, options.CacheCapacity)

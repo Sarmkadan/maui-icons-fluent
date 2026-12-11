@@ -73,6 +73,26 @@ public class ServiceCollectionExtensionsTests
     }
 
     [Fact]
+    public void Resolve_CachingRendererAsCustom_IsNotWrappedAgain()
+    {
+        var custom = new CachingFluentIconRenderer(new SoftwareFluentIconRenderer(), 8);
+        using ServiceProvider provider = BuildProvider(o => o.Renderer = custom);
+
+        Assert.Same(custom, provider.GetRequiredService<IFluentIconRenderer>());
+    }
+
+    [Fact]
+    public void Resolve_CachingRendererAsCustom_CacheServiceIsItsCache()
+    {
+        var custom = new CachingFluentIconRenderer(new SoftwareFluentIconRenderer(), 8);
+        using ServiceProvider provider = BuildProvider(o => o.Renderer = custom);
+
+        FluentIconRenderCache cache = provider.GetRequiredService<FluentIconRenderCache>();
+        Assert.Same(custom.Cache, cache);
+        Assert.Equal(8, cache.Capacity);
+    }
+
+    [Fact]
     public void Resolve_FluentIconRenderCache_IsTheCacheOfTheCachingRenderer()
     {
         using ServiceProvider provider = BuildProvider();

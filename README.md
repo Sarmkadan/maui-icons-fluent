@@ -251,11 +251,13 @@ public sealed class PlatformFluentIconRenderer : IFluentIconRenderer
 Register it through `FluentIconOptions.Renderer`. To cache its output as well, wrap it in `CachingFluentIconRenderer`:
 
 ```csharp
-builder.UseFluentIcons(options =>
+builder.Services.AddFluentIcons(options =>
 {
     options.Renderer = new CachingFluentIconRenderer(new PlatformFluentIconRenderer(), options.CacheCapacity);
 });
 ```
+
+If `Renderer` is already a `CachingFluentIconRenderer` it is used as-is and `CacheCapacity` is ignored.
 
 ### Path data format
 
