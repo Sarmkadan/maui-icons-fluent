@@ -10,7 +10,7 @@ public class CachingRendererTests
 
     private static readonly FluentIconRenderRequest Request = new(24, Red, 1.0);
 
-    private static FluentIcon Icon(string name = "Square")
+    private static FluentIcon Icon(string name = "Square", FluentIconStyle style = FluentIconStyle.Filled)
     {
         byte[] path = new FluentIconPathWriter()
             .MoveTo(4, 4)
@@ -20,7 +20,7 @@ public class CachingRendererTests
             .Close()
             .ToArray();
 
-        return new FluentIcon(name, FluentIconStyle.Filled, 24, path);
+        return new FluentIcon(name, style, 24, path);
     }
 
     private static async Task<byte[]> ReadBytesAsync(Stream stream)
@@ -133,6 +133,27 @@ public class CachingRendererTests
         await AssertRendersSeparatelyAsync(
             Icon("Square"), Request,
             Icon("Circle"), Request);
+    }
+
+    [Fact]
+    public async Task DifferentStyle_SameName_DoesNotShare()
+    {
+        await AssertRendersSeparatelyAsync(
+            Icon("Home", FluentIconStyle.Regular), Request,
+            Icon("Home", FluentIconStyle.Filled), Request);
+    }
+
+    [Fact]
+    public void NameDifferingOnlyInCase_SharesCacheEntry()
+    {
+        var cache = new FluentIconRenderCache(4);
+        byte[] png = [1, 2, 3];
+
+        cache.Set(Icon("Home"), Request, png);
+
+        Assert.True(cache.TryGet(Icon("HOME"), Request, out byte[]? hit));
+        Assert.Same(png, hit);
+        Assert.Equal(1, cache.Count);
     }
 
     [Fact]

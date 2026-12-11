@@ -158,6 +158,9 @@ public sealed class FluentIconRenderCache
 
     /// <summary>
     /// Identifies one rendered image: every input that changes the encoded output.
+    /// Names are compared case-insensitively, as <see cref="FluentIcon.Equals(FluentIcon?)"/> does, so icons that
+    /// compare equal share an entry. The comparison is done in place rather than by lower-casing the name in
+    /// <see cref="From"/>, which would allocate a string on every lookup.
     /// </summary>
     internal readonly record struct RenderKey(string Name, FluentIconStyle Style, int Size, double RequestSize, uint Color, double Scale)
     {
@@ -166,5 +169,20 @@ public sealed class FluentIconRenderCache
         /// </summary>
         public static RenderKey From(FluentIcon icon, FluentIconRenderRequest request) =>
             new(icon.Name, icon.Style, icon.Size, request.Size, request.Color, request.Scale);
+
+        /// <summary>
+        /// Compares every field, with <see cref="Name"/> compared using <see cref="StringComparer.OrdinalIgnoreCase"/>.
+        /// </summary>
+        public bool Equals(RenderKey other) =>
+            StringComparer.OrdinalIgnoreCase.Equals(Name, other.Name)
+            && Style == other.Style
+            && Size == other.Size
+            && RequestSize == other.RequestSize
+            && Color == other.Color
+            && Scale == other.Scale;
+
+        /// <inheritdoc />
+        public override int GetHashCode() =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(Name), Style, Size, RequestSize, Color, Scale);
     }
 }
