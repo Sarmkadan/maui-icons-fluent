@@ -147,4 +147,29 @@ public class SvgPathParserTests
     {
         Assert.Throws<FormatException>(() => SvgPathParser.Parse("M0 0 X1 1"));
     }
+
+    [Theory]
+    [InlineData("M1e39 0", 1)]
+    [InlineData("M0 0L1 -4e38", 7)]
+    public void Parse_NumberOverflowingFloat_ThrowsFormatExceptionWithIndex(string d, int index)
+    {
+        var ex = Assert.Throws<FormatException>(() => SvgPathParser.Parse(d));
+        Assert.Contains($"index {index}", ex.Message);
+    }
+
+    [Fact]
+    public void Parse_TinyExponent_ParsesAsZero()
+    {
+        var commands = SvgPathParser.Parse("M1e-50 0");
+
+        Assert.Equal([PathCommand.MoveTo(0, 0)], commands);
+    }
+
+    [Fact]
+    public void Parse_MaxFloatLiteral_Parses()
+    {
+        var commands = SvgPathParser.Parse("M3.4e38 0");
+
+        Assert.Equal([PathCommand.MoveTo(3.4e38f, 0)], commands);
+    }
 }

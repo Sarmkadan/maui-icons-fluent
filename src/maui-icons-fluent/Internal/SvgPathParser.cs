@@ -434,7 +434,13 @@ public static class SvgPathParser
                 }
             }
 
-            return float.Parse(_s.Slice(start, _pos - start), NumberStyles.Float, CultureInfo.InvariantCulture);
+            float value = float.Parse(_s.Slice(start, _pos - start), NumberStyles.Float, CultureInfo.InvariantCulture);
+            if (!float.IsFinite(value))
+            {
+                throw Malformed(start, "Number is out of range");
+            }
+
+            return value;
         }
 
         /// <summary>Reads one arc flag, which is a single <c>0</c> or <c>1</c> that may be unseparated.</summary>
