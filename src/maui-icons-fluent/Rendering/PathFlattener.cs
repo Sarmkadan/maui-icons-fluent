@@ -4,12 +4,12 @@ namespace MauiIcons.Fluent.Rendering;
 
 /// <summary>
 /// Converts decoded path commands into closed, scaled polygons that a renderer can fill.
-/// Curves are subdivided uniformly; the segment count grows with the length of each curve's control polygon.
+/// Curves are subdivided uniformly; the segment count is the smallest that keeps each curve within the tolerance.
 /// </summary>
 public static class PathFlattener
 {
     private const float PointEpsilon = 1e-4f;
-    private const int MaxSegments = 64;
+    private const int MaxSegments = 1024;
 
     /// <summary>
     /// Flattens a sequence of path commands into closed polygons, one per sub-path.
@@ -65,7 +65,7 @@ public static class PathFlattener
                         var p0 = cursor;
                         var p1 = (cmd.X0, cmd.Y0);
                         var p2 = (cmd.X1, cmd.Y1);
-                        int segments = SegmentCount(ControlPolygonLength([p0, p1, p2]), scale, tolerance);
+                        int segments = QuadSegmentCount(p0, p1, p2, scale, tolerance);
                         for (int i = 1; i <= segments; i++)
                         {
                             float t = i / (float)segments;
@@ -83,7 +83,7 @@ public static class PathFlattener
                         var p1 = (cmd.X0, cmd.Y0);
                         var p2 = (cmd.X1, cmd.Y1);
                         var p3 = (cmd.X2, cmd.Y2);
-                        int segments = SegmentCount(ControlPolygonLength([p0, p1, p2, p3]), scale, tolerance);
+                        int segments = CubicSegmentCount(p0, p1, p2, p3, scale, tolerance);
                         for (int i = 1; i <= segments; i++)
                         {
                             float t = i / (float)segments;
@@ -105,27 +105,33 @@ public static class PathFlattener
         return polygons;
     }
 
-    /// <summary>
-    /// Sums the lengths of the segments connecting consecutive control points.
-    /// </summary>
-    /// <param name="points">The control points, in order. Fewer than two points yields zero.</param>
-    /// <returns>The total length of the control polygon.</returns>
-    internal static float ControlPolygonLength(ReadOnlySpan<(float X, float Y)> points)
-    {
-        float length = 0;
-        for (int i = 1; i < points.Length; i++)
-        {
-            float dx = points[i].X - points[i - 1].X;
-            float dy = points[i].Y - points[i - 1].Y;
-            length += MathF.Sqrt(dx * dx + dy * dy);
-        }
+    // Uniform subdivision into n chords keeps the deviation within (k / n^2) * maxSecondDifference,
+    // where k = 1/4 for a quadratic and 3/4 for a cubic, and the second differences are taken in scaled units.
+    private static int QuadSegmentCount((float X, float Y) p0, (float X, float Y) p1, (float X, float Y) p2, float scale, float tolerance) =>
+        SegmentCount(SecondDifference(p0, p1, p2) * scale, 0.25f, tolerance);
 
-        return length;
+    private static int CubicSegmentCount(
+        (float X, float Y) p0,
+        (float X, float Y) p1,
+        (float X, float Y) p2,
+        (float X, float Y) p3,
+        float scale,
+        float tolerance)
+    {
+        float maxSecondDifference = MathF.Max(SecondDifference(p0, p1, p2), SecondDifference(p1, p2, p3));
+        return SegmentCount(maxSecondDifference * scale, 0.75f, tolerance);
     }
 
-    private static int SegmentCount(float controlPolygonLength, float scale, float tolerance)
+    private static float SecondDifference((float X, float Y) a, (float X, float Y) b, (float X, float Y) c)
     {
-        float raw = MathF.Ceiling(MathF.Sqrt(controlPolygonLength * scale / tolerance));
+        float dx = a.X - 2 * b.X + c.X;
+        float dy = a.Y - 2 * b.Y + c.Y;
+        return MathF.Sqrt(dx * dx + dy * dy);
+    }
+
+    private static int SegmentCount(float maxSecondDifference, float flatnessFactor, float tolerance)
+    {
+        float raw = MathF.Ceiling(MathF.Sqrt(flatnessFactor * maxSecondDifference / tolerance));
         return (int)Math.Clamp(raw, 1f, MaxSegments);
     }
 

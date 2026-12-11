@@ -87,6 +87,65 @@ public class RasterizationTests
         Assert.Equal([(0f, 0f), (4f, 0f), (0f, 4f)], polygon);
     }
 
+    [Fact]
+    public void Flatten_LargeCircle_DeviatesLessThanTolerance()
+    {
+        const float scale = 170;
+        var commands = SvgPathParser.Parse("M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2Z");
+
+        var polygon = Assert.Single(PathFlattener.Flatten(commands, scale, tolerance: 0.25f));
+
+        const float cx = 12 * scale;
+        const float cy = 12 * scale;
+        const float radius = 10 * scale;
+
+        float Distance((float X, float Y) p) => MathF.Sqrt((p.X - cx) * (p.X - cx) + (p.Y - cy) * (p.Y - cy));
+
+        Assert.All(polygon, p => Assert.InRange(Distance(p), radius - 0.5f, radius + 0.5f));
+
+        for (int i = 0; i < polygon.Count; i++)
+        {
+            var a = polygon[i];
+            var b = polygon[(i + 1) % polygon.Count];
+            var mid = ((a.X + b.X) / 2, (a.Y + b.Y) / 2);
+            Assert.InRange(Distance(mid), radius - 0.5f, radius + 0.5f);
+        }
+    }
+
+    [Fact]
+    public void Flatten_StraightCubic_UsesOneSegment()
+    {
+        var commands = new[]
+        {
+            PathCommand.MoveTo(0, 0),
+            PathCommand.CubicTo(1, 0, 2, 0, 3, 0),
+            PathCommand.LineTo(0, 1),
+            PathCommand.Close(),
+        };
+
+        var polygon = Assert.Single(PathFlattener.Flatten(commands, scale: 1));
+
+        Assert.Equal([(0f, 0f), (3f, 0f), (0f, 1f)], polygon);
+    }
+
+    [Fact]
+    public void Flatten_SmallScale_StillAtLeastOneSegment()
+    {
+        var commands = new[]
+        {
+            PathCommand.MoveTo(0, 0),
+            PathCommand.CubicTo(0, 10, 10, 10, 10, 0),
+            PathCommand.LineTo(0, 5),
+            PathCommand.Close(),
+        };
+
+        var polygon = Assert.Single(PathFlattener.Flatten(commands, scale: 0.001f));
+
+        Assert.Equal(3, polygon.Count);
+        Assert.InRange(polygon[1].X, 0.01f - 1e-4f, 0.01f + 1e-4f);
+        Assert.InRange(polygon[1].Y, -1e-4f, 1e-4f);
+    }
+
     // ---- ScanlineRasterizer ----
 
     [Fact]
