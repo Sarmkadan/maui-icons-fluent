@@ -40,7 +40,7 @@ public sealed class SoftwareFluentIconRenderer : IFluentIconRenderer
             rgba[offset] = colorR;
             rgba[offset + 1] = colorG;
             rgba[offset + 2] = colorB;
-            rgba[offset + 3] = (byte)(colorA * coverage[i] / 255);
+            rgba[offset + 3] = ScaleAlpha(colorA, coverage[i]);
         }
 
         var stream = new MemoryStream();
@@ -52,4 +52,11 @@ public sealed class SoftwareFluentIconRenderer : IFluentIconRenderer
 
     internal static (byte A, byte R, byte G, byte B) UnpackArgb(uint color) =>
         ((byte)(color >> 24), (byte)(color >> 16), (byte)(color >> 8), (byte)color);
+
+    /// <summary>
+    /// Multiplies a colour alpha by a coverage value, both in 0..255, rounding half up to the nearest level.
+    /// Full coverage returns <paramref name="alpha"/> unchanged; zero coverage returns 0.
+    /// </summary>
+    internal static byte ScaleAlpha(byte alpha, byte coverage) =>
+        (byte)((alpha * coverage + 127) / 255);
 }

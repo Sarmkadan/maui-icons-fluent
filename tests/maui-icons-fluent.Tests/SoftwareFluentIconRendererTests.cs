@@ -90,6 +90,28 @@ public class SoftwareFluentIconRendererTests
         Assert.Equal(128, center.A);
     }
 
+    [Theory]
+    [InlineData(255, 255, 255)]
+    [InlineData(255, 0, 0)]
+    [InlineData(64, 3, 1)]
+    [InlineData(128, 128, 64)]
+    [InlineData(1, 128, 1)]
+    [InlineData(1, 127, 0)]
+    [InlineData(200, 255, 200)]
+    public void ScaleAlpha_RoundsToNearest(byte alpha, byte coverage, byte expected)
+    {
+        Assert.Equal(expected, SoftwareFluentIconRenderer.ScaleAlpha(alpha, coverage));
+    }
+
+    [Fact]
+    public void ScaleAlpha_FullCoverage_IsIdentity()
+    {
+        for (int alpha = 0; alpha <= byte.MaxValue; alpha++)
+        {
+            Assert.Equal((byte)alpha, SoftwareFluentIconRenderer.ScaleAlpha((byte)alpha, 255));
+        }
+    }
+
     [Fact]
     public async Task RenderAsync_PreCancelledToken_ThrowsOperationCanceledException()
     {
