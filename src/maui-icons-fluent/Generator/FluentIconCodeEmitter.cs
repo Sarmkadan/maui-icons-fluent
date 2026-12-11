@@ -213,9 +213,47 @@ public static class FluentIconCodeEmitter
     /// <summary>Backing field name for a member: <c>_</c> followed by the member name with a lower-case first letter.</summary>
     private static string FieldName(string member) => "_" + char.ToLowerInvariant(member[0]) + member[1..];
 
-    /// <summary>Formats a C# string literal, escaping backslashes and quotes.</summary>
-    private static string Literal(string value) =>
-        "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+    /// <summary>
+    /// Formats a C# string literal. Backslashes, quotes, <c>\n</c>, <c>\r</c>, <c>\t</c> and <c>\0</c> get short escapes;
+    /// other control characters, U+2028/U+2029 and unpaired surrogates get <c>\uXXXX</c> escapes, so the literal
+    /// stays on one line and cannot end the string early.
+    /// </summary>
+    private static string Literal(string value)
+    {
+        var sb = new StringBuilder(value.Length + 2).Append('"');
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            switch (c)
+            {
+                case '\\': sb.Append("\\\\"); break;
+                case '"': sb.Append("\\\""); break;
+                case '\n': sb.Append("\\n"); break;
+                case '\r': sb.Append("\\r"); break;
+                case '\t': sb.Append("\\t"); break;
+                case '\0': sb.Append("\\0"); break;
+                default:
+                    if (char.IsControl(c) || c is '\u2028' or '\u2029' || (char.IsSurrogate(c) && !IsPairedSurrogate(value, i)))
+                    {
+                        sb.Append("\\u").Append(((int)c).ToString("X4", CultureInfo.InvariantCulture));
+                    }
+                    else
+                    {
+                        sb.Append(c);
+                    }
+
+                    break;
+            }
+        }
+
+        return sb.Append('"').ToString();
+    }
+
+    /// <summary>Whether the surrogate at <paramref name="index"/> is half of a valid surrogate pair.</summary>
+    private static bool IsPairedSurrogate(string value, int index) =>
+        char.IsHighSurrogate(value[index])
+            ? index + 1 < value.Length && char.IsLowSurrogate(value[index + 1])
+            : index > 0 && char.IsHighSurrogate(value[index - 1]);
 
     /// <summary>An icon ready to emit: its definition, member name and encoded path.</summary>
     private sealed record Entry(FluentIconDefinition Definition, string Member, byte[] Data);

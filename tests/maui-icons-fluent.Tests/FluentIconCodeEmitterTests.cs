@@ -109,6 +109,34 @@ public class FluentIconCodeEmitterTests
     {
         var source = FluentIconCodeEmitter.Emit([Home(), Home(FluentIconStyle.Filled), Home(size: 16), Box()]);
 
+        Assert.Empty(CompileErrors(source));
+    }
+
+    [Theory]
+    [InlineData("Ho\nme")]
+    [InlineData("Ho\rme")]
+    [InlineData("Ho\tme")]
+    [InlineData("Ho me")]
+    [InlineData("Ho\0me")]
+    public void Emit_escapes_control_characters_in_names(string name)
+    {
+        var source = FluentIconCodeEmitter.Emit([new FluentIconDefinition(name, FluentIconStyle.Regular, 24, "M0 0H24V24Z")]);
+
+        var literal = Regex.Match(source, @"new\((""(?:[^""\\]|\\.)*"")").Groups[1].Value;
+        Assert.NotEmpty(literal);
+        Assert.False(literal.Any(c => char.IsControl(c)), "The name literal contains a raw control character.");
+
+        var expression = SyntaxFactory.ParseExpression(literal);
+        Assert.Equal(SyntaxKind.StringLiteralExpression, expression.Kind());
+        Assert.False(expression.ContainsDiagnostics);
+        Assert.Equal(name, expression.GetFirstToken().ValueText);
+
+        Assert.Empty(CompileErrors(source));
+    }
+
+    /// <summary>Compiles the source against the runtime and returns the error diagnostics.</summary>
+    private static string[] CompileErrors(string source)
+    {
         var tree = CSharpSyntaxTree.ParseText(source);
         var compilation = CSharpCompilation.Create(
             "EmittedIcons",
@@ -118,12 +146,10 @@ public class FluentIconCodeEmitterTests
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
 
-        var errors = compilation.GetDiagnostics()
+        return compilation.GetDiagnostics()
             .Where(d => d.Severity == DiagnosticSeverity.Error)
             .Select(d => d.ToString())
             .ToArray();
-
-        Assert.Empty(errors);
     }
 
     /// <summary>References every loaded, file-backed runtime assembly plus the icon library itself.</summary>
