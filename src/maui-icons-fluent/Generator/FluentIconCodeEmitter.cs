@@ -44,19 +44,49 @@ public static class FluentIconCodeEmitter
     /// <param name="namespace">Namespace of the emitted partial class.</param>
     /// <returns>The C# source text, with LF line endings.</returns>
     /// <exception cref="ArgumentException">
-    /// Two definitions map to the same member name, or a style is not a defined <see cref="FluentIconStyle"/> value.
+    /// A definition is null, has no name, has a null path or a size outside <see cref="FluentIconSizes.All"/>,
+    /// two definitions map to the same member name, a style is not a defined <see cref="FluentIconStyle"/> value,
+    /// or <paramref name="namespace"/> is not a dot-separated C# identifier list.
     /// </exception>
     /// <exception cref="FormatException">An icon's <c>SvgPathData</c> is not a valid SVG path.</exception>
     public static string Emit(IEnumerable<FluentIconDefinition> definitions, string @namespace = "MauiIcons.Fluent")
     {
         ArgumentNullException.ThrowIfNull(definitions);
         ArgumentNullException.ThrowIfNull(@namespace);
+        if (!IsValidNamespace(@namespace))
+        {
+            throw new ArgumentException($"'{@namespace}' is not a valid namespace name.", nameof(@namespace));
+        }
 
         var entries = new List<Entry>();
         var members = new HashSet<string>(StringComparer.Ordinal);
 
+        var index = -1;
         foreach (var definition in definitions)
         {
+            index++;
+            if (definition is null)
+            {
+                throw new ArgumentException($"Definition at index {index} is null.", nameof(definitions));
+            }
+
+            if (string.IsNullOrWhiteSpace(definition.Name))
+            {
+                throw new ArgumentException($"Definition at index {index} has an empty name.", nameof(definitions));
+            }
+
+            if (definition.SvgPathData is null)
+            {
+                throw new ArgumentException($"Icon '{definition.Name}' has no path data.", nameof(definitions));
+            }
+
+            if (!FluentIconSizes.IsValid(definition.Size))
+            {
+                throw new ArgumentException(
+                    $"Icon '{definition.Name}' has unsupported size {definition.Size}; expected one of {string.Join(", ", FluentIconSizes.All)}.",
+                    nameof(definitions));
+            }
+
             if (!Enum.IsDefined(definition.Style))
             {
                 throw new ArgumentException($"Icon '{definition.Name}' has an undefined style: {definition.Style}.", nameof(definitions));
@@ -221,6 +251,37 @@ public static class FluentIconCodeEmitter
             var endOfLine = i % BytesPerLine == BytesPerLine - 1 || i == data.Length - 1;
             sb.Append(endOfLine ? '\n' : ' ');
         }
+    }
+
+    /// <summary>
+    /// Whether the value is one or more identifiers separated by dots. Each identifier may start with <c>@</c>
+    /// and otherwise uses ASCII letters, digits and underscores, starting with a letter or underscore.
+    /// </summary>
+    private static bool IsValidNamespace(string value)
+    {
+        if (value.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var part in value.Split('.'))
+        {
+            var start = part.StartsWith('@') ? 1 : 0;
+            if (start == part.Length || !(char.IsAsciiLetter(part[start]) || part[start] == '_'))
+            {
+                return false;
+            }
+
+            for (var i = start + 1; i < part.Length; i++)
+            {
+                if (!(char.IsAsciiLetterOrDigit(part[i]) || part[i] == '_'))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /// <summary>Backing field name for a member: <c>_</c> followed by the member name with a lower-case first letter.</summary>

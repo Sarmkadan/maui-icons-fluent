@@ -154,6 +154,57 @@ public class FluentIconCodeEmitterTests
         Assert.Empty(CompileErrors(source));
     }
 
+    [Fact]
+    public void Emit_null_element_throws_ArgumentException()
+    {
+        var definitions = new FluentIconDefinition?[] { Home(), null };
+
+        var ex = Assert.Throws<ArgumentException>(() => FluentIconCodeEmitter.Emit(definitions!));
+
+        Assert.Equal("definitions", ex.ParamName);
+        Assert.Contains("index 1", ex.Message);
+    }
+
+    [Fact]
+    public void Emit_unsupported_size_throws_with_icon_name()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => FluentIconCodeEmitter.Emit([Home(size: 12)]));
+
+        Assert.Contains("Home", ex.Message);
+        Assert.Contains("12", ex.Message);
+    }
+
+    [Fact]
+    public void Emit_null_path_throws_with_icon_name()
+    {
+        var definitions = new[] { new FluentIconDefinition("Home", FluentIconStyle.Regular, 24, null!) };
+
+        var ex = Assert.Throws<ArgumentException>(() => FluentIconCodeEmitter.Emit(definitions));
+
+        Assert.Contains("Home", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("1Ns")]
+    [InlineData("My..Ns")]
+    [InlineData("My.Ns; class X {}")]
+    public void Emit_invalid_namespace_throws(string @namespace)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => FluentIconCodeEmitter.Emit([Home()], @namespace));
+
+        Assert.Equal("namespace", ex.ParamName);
+    }
+
+    [Fact]
+    public void Emit_valid_nested_namespace_succeeds()
+    {
+        var source = FluentIconCodeEmitter.Emit([Home()], "Company.App.Icons");
+
+        Assert.Contains("namespace Company.App.Icons;", source);
+    }
+
     /// <summary>Path to the hand-written <c>FluentIcons.cs</c> that the emitted partial is compiled alongside.</summary>
     private static string CatalogueSourcePath([CallerFilePath] string thisFile = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "src", "maui-icons-fluent", "FluentIcons.cs"));
