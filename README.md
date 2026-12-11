@@ -151,10 +151,12 @@ Each generated property is named from the icon's name, style and size:
 - A leading digit gets a `_` prefix, so `3dRotate` becomes `_3dRotate`.
 - `Filled` is appended for the `Filled` style.
 - The size is appended unless it is 24.
+- If the result equals a member already on `FluentIcons` (such as `Get`, `Count` or `Names`), `Icon` is appended, so `Get` becomes `GetIcon`.
 
 | Name | Style | Size | Member |
 | --- | --- | --- | --- |
 | `Home` | Regular | 24 | `FluentIcons.Home` |
+| `Get` | Regular | 24 | `FluentIcons.GetIcon` |
 | `Home` | Filled | 24 | `FluentIcons.HomeFilled` |
 | `Home` | Regular | 16 | `FluentIcons.Home16` |
 | `Home` | Filled | 48 | `FluentIcons.HomeFilled48` |

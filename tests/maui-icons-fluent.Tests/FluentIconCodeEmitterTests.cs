@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using MauiIcons.Fluent.Generator;
 using MauiIcons.Fluent.Internal;
@@ -28,6 +29,10 @@ public class FluentIconCodeEmitterTests
     [InlineData("3DPrinter", FluentIconStyle.Filled, 20, "_3DPrinterFilled20")]
     [InlineData("Text-Bold", FluentIconStyle.Regular, 24, "TextBold")]
     [InlineData("Arrow (Up)/Down", FluentIconStyle.Filled, 24, "ArrowUpDownFilled")]
+    [InlineData("Get", FluentIconStyle.Regular, 24, "GetIcon")]
+    [InlineData("names", FluentIconStyle.Regular, 24, "NamesIcon")]
+    [InlineData("Get", FluentIconStyle.Filled, 24, "GetFilled")]
+    [InlineData("Count", FluentIconStyle.Regular, 16, "Count16")]
     public void ToMemberName_builds_identifier_from_name_style_and_size(
         string name, FluentIconStyle style, int size, string expected)
     {
@@ -112,6 +117,21 @@ public class FluentIconCodeEmitterTests
         Assert.Empty(CompileErrors(source));
     }
 
+    [Fact]
+    public void Emit_icon_named_like_catalogue_member_compiles()
+    {
+        var source = FluentIconCodeEmitter.Emit(
+        [
+            new FluentIconDefinition("Get", FluentIconStyle.Regular, 24, HomePath),
+            new FluentIconDefinition("Count", FluentIconStyle.Regular, 24, BoxPath),
+        ]);
+
+        // The library enables implicit usings, which the catalogue source relies on but a bare compile does not have.
+        var catalogue = "using System;\nusing System.Collections.Generic;\nusing System.Linq;\n" + File.ReadAllText(CatalogueSourcePath());
+
+        Assert.Empty(CompileErrors(source, catalogue));
+    }
+
     [Theory]
     [InlineData("Ho\nme")]
     [InlineData("Ho\rme")]
@@ -134,13 +154,17 @@ public class FluentIconCodeEmitterTests
         Assert.Empty(CompileErrors(source));
     }
 
-    /// <summary>Compiles the source against the runtime and returns the error diagnostics.</summary>
-    private static string[] CompileErrors(string source)
+    /// <summary>Path to the hand-written <c>FluentIcons.cs</c> that the emitted partial is compiled alongside.</summary>
+    private static string CatalogueSourcePath([CallerFilePath] string thisFile = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "src", "maui-icons-fluent", "FluentIcons.cs"));
+
+    /// <summary>Compiles the sources against the runtime and returns the error diagnostics.</summary>
+    private static string[] CompileErrors(params string[] sources)
     {
-        var tree = CSharpSyntaxTree.ParseText(source);
+        var trees = sources.Select(s => CSharpSyntaxTree.ParseText(s)).ToArray();
         var compilation = CSharpCompilation.Create(
             "EmittedIcons",
-            [tree],
+            trees,
             RuntimeReferences(),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,

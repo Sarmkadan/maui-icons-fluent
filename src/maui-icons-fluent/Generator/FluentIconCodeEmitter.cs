@@ -27,6 +27,17 @@ public static class FluentIconCodeEmitter
     private const int BytesPerLine = 16;
 
     /// <summary>
+    /// Members already declared by <c>FluentIcons</c> or inherited from <see cref="object"/>. An icon whose member name
+    /// is in this set gets an <c>Icon</c> suffix, because a property with the same name would not compile.
+    /// </summary>
+    private static readonly HashSet<string> ReservedMembers = new(StringComparer.Ordinal)
+    {
+        "Count", "Get", "TryGet", "All", "Names", "WithStyle", "WithSize", "SizesOf",
+        "Resolve", "ClosestSize", "Snapshot", "ValidateStyle", "DefaultSize", "RegisterGenerated",
+        "Equals", "GetHashCode", "ToString", "GetType", "ReferenceEquals", "MemberwiseClone", "Finalize",
+    };
+
+    /// <summary>
     /// Produces a file that declares one property, one backing field and one registration call per icon.
     /// </summary>
     /// <param name="definitions">The icons to emit. Each one must map to a unique member name.</param>
@@ -100,7 +111,8 @@ public static class FluentIconCodeEmitter
     /// <summary>
     /// Builds the member name for an icon: the name with non-alphanumerics removed, a leading
     /// <c>_</c> if it starts with a digit, then <c>Filled</c> for the filled style and the size when it is not 24.
-    /// For example <c>home</c>/Filled/16 becomes <c>HomeFilled16</c>.
+    /// For example <c>home</c>/Filled/16 becomes <c>HomeFilled16</c>. A result that equals a member already on
+    /// <c>FluentIcons</c> (such as <c>get</c> becoming <c>Get</c>) gets an <c>Icon</c> suffix, giving <c>GetIcon</c>.
     /// </summary>
     /// <param name="definition">The icon.</param>
     /// <returns>A valid C# identifier.</returns>
@@ -139,7 +151,8 @@ public static class FluentIconCodeEmitter
             builder.Append(definition.Size.ToString(CultureInfo.InvariantCulture));
         }
 
-        return builder.ToString();
+        var member = builder.ToString();
+        return ReservedMembers.Contains(member) ? member + "Icon" : member;
     }
 
     /// <summary>
